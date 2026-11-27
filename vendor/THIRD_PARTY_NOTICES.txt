@@ -1,0 +1,10 @@
+Firebase JavaScript SDK 13.4.0
+Copyright Firebase
+License: Apache-2.0
+Source: https://www.npmjs.com/package/firebase/v/13.4.0
+
+The local firebase-ai-logic.js bundle was produced from the official modular
+firebase/app and firebase/ai exports with esbuild 0.28.2. It is served locally
+and does not fetch a CDN at runtime. The Apache-2.0 license text is included in
+APACHE-2.0.txt. Bundled dependency license notices are preserved inline where
+provided by the upstream packages.

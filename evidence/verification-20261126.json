@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "verified_date_utc": "2026-11-26",
+  "project": "FieldNotes Hybrid",
+  "competition": "#BuildHybridAI 2026",
+  "project_license": "MIT",
+  "status": "LOCAL_PROTOTYPE_VERIFIED_REAL_INTEGRATIONS_PENDING",
+  "commands": {
+    "unit_tests": "npm test",
+    "http_smoke": "npm run smoke",
+    "browser_smoke": "npm run smoke:browser"
+  },
+  "results": {
+    "unit_tests_passed": 45,
+    "unit_tests_failed": 0,
+    "http_smoke": "PASS",
+    "http_shell_assets": 17,
+    "browser": "Chrome/158.0.8127.37",
+    "browser_smoke": "PASS",
+    "local_action_items": 4,
+    "persistence_across_reload": true,
+    "consent_gate": true,
+    "redaction_gate": true,
+    "cloud_mock_labeled_local": true,
+    "offline_reload_controlled": true,
+    "offline_local_analysis": true,
+    "mobile_viewport": "390px",
+    "mobile_horizontal_overflow": false,
+    "external_requests": 0,
+    "runtime_exceptions": 0,
+    "gemini_nano_availability_observed": "downloadable",
+    "model_download_started": false
+  },
+  "screenshots": {
+    "desktop": {
+      "path": "evidence/fieldnotes-desktop.png",
+      "sha256": "039f1772cb7ef158b62da959183cf2c951952d69b79a43ef24e387eb36371aab"
+    },
+    "mobile": {
+      "path": "evidence/fieldnotes-mobile.png",
+      "sha256": "f50ee897f0e51c289ee1e771650b4fed366caccd1dced14421fc3b9882c34f6d"
+    },
+    "demo_contact_sheet": {
+      "path": "evidence/fieldnotes-demo-contact-sheet.png",
+      "sha256": "2a6c5f3e8ebbdf4b608e1c6fbb80e8fc10dc8fed0d476f16d19b748f08a85d7a",
+      "visual_review": "PASS; initial UI, capabilities, consent, offline reload, and briefing states are visible"
+    }
+  },
+  "demo_video": {
+    "path": "media/fieldnotes-hybrid-demo.mp4",
+    "duration_seconds": 27.8,
+    "resolution": "1280x720",
+    "fps": 30,
+    "video_codec": "H.264 High",
+    "pixel_format": "yuvj420p",
+    "audio_codec": "AAC-LC 48kHz stereo silent track",
+    "full_decode": "PASS",
+    "sha256": "bc6ff811df80e8e83205edee1f5b2e6a455651a672fcfcafc71fe2d69f24b892",
+    "external_requests_during_capture": 0,
+    "runtime_exceptions_during_capture": 0
+  },
+  "firebase_sdk": {
+    "package": "firebase",
+    "version": "13.4.0",
+    "license": "Apache-2.0",
+    "bundle": "vendor/firebase-ai-logic.js",
+    "bundler": "esbuild 0.28.2",
+    "bundle_sha256": "3dacb36bd527f1294a71c499f0d473f79438775cccab4dbaab3a98ce3d630d2a",
+    "runtime_cdn_requests": 0,
+    "exports_verified": ["initializeApp", "getApps", "getAI", "getGenerativeModel", "GoogleAIBackend"],
+    "status": "OFFICIAL_MODULAR_SDK_BUNDLED_AND_TESTED"
+  },
+  "remaining_real_integrations": [
+    "Chrome profile/hardware with Gemini Nano available and real on-device streaming validation",
+    "Firebase project/web app configuration, key restrictions/App Check, CSP review, and real consented request validation"
+  ],
+  "registration_or_terms_accepted": false,
+  "published_or_submitted": false,
+  "credentials_accessed": false,
+  "paid_services_used": false,
+  "new_paid_spend": 0
+}
