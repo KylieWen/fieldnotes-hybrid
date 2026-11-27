@@ -59,6 +59,17 @@
     "external_requests_during_capture": 0,
     "runtime_exceptions_during_capture": 0
   },
+  "submission_video": {
+    "path": "media/fieldnotes-hybrid-demo-english.mp4",
+    "duration_seconds": 35.0,
+    "resolution": "1280x720",
+    "fps": 30,
+    "video_codec": "H.264 High",
+    "audio_codec": "AAC-LC 48kHz stereo silent track",
+    "language": "English title cards and captions",
+    "full_decode": "PASS",
+    "sha256": "ba9f1bcc74437ef9558de5f9fe6e2215e05ca5bbdc5bf1495ad3cb7b1c3cff96"
+  },
   "firebase_sdk": {
     "package": "firebase",
     "version": "13.4.0",

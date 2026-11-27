@@ -34,7 +34,7 @@ node scripts/smoke.mjs
 
 ## Demo video
 
-`media/fieldnotes-hybrid-demo.mp4` is a 27.8-second, 1280×720 H.264/AAC capture of the real local app: local briefing generation, capability status, cloud-consent gating, and offline analysis. It has a silent audio track, no external requests, and no runtime exceptions. The video is local only and has not been uploaded.
+`media/fieldnotes-hybrid-demo-english.mp4` is a 35-second, 1280×720 H.264/AAC submission cut with English title cards and captions. It shows local briefing generation, capability status, cloud-consent gating, action items, and offline analysis. The underlying capture is the real local app, with no external requests and no runtime exceptions. The original silent 27.8-second cut remains as `media/fieldnotes-hybrid-demo.mp4`.
 
 ## Privacy and routing
 
