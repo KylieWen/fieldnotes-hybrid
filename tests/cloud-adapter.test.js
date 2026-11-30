@@ -109,6 +109,27 @@ test('real adapter uses official modular Firebase APIs and streams response.stre
   assert.match(calls.find((call) => call[0] === 'getGenerativeModel')[2].systemInstruction, /untrusted source data/);
 });
 
+test('App Check is initialized once per Firebase app across multiple streams', async () => {
+  let initCalls = 0;
+  const app = { name: 'fieldnotes-test' };
+  const adapter = createCloudAdapter({
+    mode: 'firebase',
+    config: firebaseConfig,
+    loadModules: async () => ({
+      appSdk: { getApps: () => [app], getApp: () => app, initializeApp: () => app },
+      appCheckSdk: { ReCaptchaV3Provider: class {}, initializeAppCheck: () => { initCalls += 1; } },
+      aiSdk: {
+        GoogleAIBackend: class {},
+        getAI: () => ({}),
+        getGenerativeModel: () => ({ generateContentStream: async () => ({ stream: (async function* () { yield { text: 'SUMMARY\nTest\n\nACTIONS\n- [ ] Review | Owner: Maya | Due: Friday' }; })() }) }),
+      },
+    }),
+  });
+  await collect(adapter.stream({ text: 'First note.', title: 'Test' }));
+  await collect(adapter.stream({ text: 'Second note.', title: 'Test' }));
+  assert.equal(initCalls, 1);
+});
+
 test('real adapter initializes App Check with a local debug token provider', async () => {
   const calls = [];
   class CustomProvider {

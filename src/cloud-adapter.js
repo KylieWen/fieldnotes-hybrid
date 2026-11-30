@@ -66,6 +66,8 @@ async function defaultLoadModules() {
   return { appSdk: sdk.appSdk, aiSdk: sdk.aiSdk, appCheckSdk: sdk.appCheckSdk };
 }
 
+const appCheckApps = new WeakSet();
+
 export function createCloudAdapter({ mode = 'mock', config = null, loadModules = defaultLoadModules, signal, onStage } = {}) {
   if (mode === 'mock' || !mode) {
     return {
@@ -111,7 +113,10 @@ export function createCloudAdapter({ mode = 'mock', config = null, loadModules =
         if (typeof appCheckSdk.ReCaptchaV3Provider !== 'function') throw new Error('Firebase App Check module is missing ReCaptchaV3Provider.');
         provider = new appCheckSdk.ReCaptchaV3Provider(config.appCheckSiteKey);
       }
-      appCheckSdk.initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
+      if (!appCheckApps.has(app)) {
+        appCheckSdk.initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
+        appCheckApps.add(app);
+      }
       const ai = aiSdk.getAI(app, { backend: new aiSdk.GoogleAIBackend() });
       const model = aiSdk.getGenerativeModel(ai, {
         model: config.model,
