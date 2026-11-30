@@ -12,5 +12,7 @@ export const APP_CONFIG = Object.freeze({
     projectId: 'REPLACE_WITH_PROJECT_ID',
     appId: 'REPLACE_WITH_FIREBASE_WEB_APP_ID',
     model: 'REPLACE_WITH_SUPPORTED_MODEL',
+    appCheckSiteKey: 'REPLACE_WITH_RECAPTCHA_V3_SITE_KEY',
+    appCheckDebugToken: '',
   }),
 });

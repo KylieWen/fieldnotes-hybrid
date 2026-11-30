@@ -15,6 +15,7 @@ export async function detectNano({
   languageModel = globalThis.LanguageModel,
   secureContext = globalThis.isSecureContext === true,
   checkAvailability = async () => languageModel.availability(),
+  timeoutMs = 1500,
 } = {}) {
   if (!languageModel || typeof languageModel.availability !== 'function') {
     return { apiPresent: false, available: false, availability: 'unsupported', label: NANO_COPY.unsupported };
@@ -22,8 +23,12 @@ export async function detectNano({
   if (!secureContext) {
     return { apiPresent: true, available: false, availability: 'not-secure', label: NANO_COPY['not-secure'] };
   }
+  let timer;
   try {
-    const availability = await checkAvailability();
+    const availability = await Promise.race([
+      checkAvailability(),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Capability check timed out.')), timeoutMs); }),
+    ]);
     const state = KNOWN_STATES.has(availability) ? availability : 'unknown';
     return {
       apiPresent: true,
@@ -33,6 +38,8 @@ export async function detectNano({
     };
   } catch {
     return { apiPresent: true, available: false, availability: 'error', label: NANO_COPY.error };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

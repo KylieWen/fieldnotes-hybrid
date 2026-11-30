@@ -84,6 +84,16 @@ test('available Nano uses official LanguageModel create and promptStreaming name
   assert.equal(calls.at(-1)[0], 'destroy');
 });
 
+test('a hung capability check times out so service worker registration can continue', async () => {
+  const capability = await detectNano({
+    languageModel: { availability: () => new Promise(() => {}) },
+    secureContext: true,
+    timeoutMs: 5,
+  });
+  assert.equal(capability.availability, 'error');
+  assert.equal(capability.available, false);
+});
+
 test('a failed capability check stays honest and falls back', async () => {
   const capability = await detectNano({
     languageModel: { availability: async () => { throw new Error('blocked'); } },

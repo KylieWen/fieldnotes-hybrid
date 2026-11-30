@@ -15,6 +15,7 @@ const firebaseConfig = {
   projectId: 'test-project',
   appId: '1:123:web:abc',
   model: 'test-supported-model',
+  appCheckSiteKey: 'test-site-key',
 };
 
 test('default mock adapter is deterministic and never loads Firebase modules', async () => {
@@ -39,7 +40,7 @@ test('placeholder Firebase configuration is reported as incomplete', () => {
     model: 'REPLACE_WITH_SUPPORTED_MODEL',
   });
   assert.equal(result.valid, false);
-  assert.deepEqual(result.missing, ['apiKey', 'authDomain', 'projectId', 'appId', 'model']);
+  assert.deepEqual(result.missing, ['apiKey', 'authDomain', 'projectId', 'appId', 'model', 'appCheckSiteKey']);
   assert.equal(describeCloud({ mode: 'firebase', config: {} }).configured, false);
 });
 
@@ -59,6 +60,14 @@ test('real adapter uses official modular Firebase APIs and streams response.stre
   const appSdk = {
     getApps: () => { calls.push(['getApps']); return []; },
     initializeApp: (config) => { calls.push(['initializeApp', config]); return app; },
+  };
+  class ReCaptchaV3Provider {
+    constructor(siteKey) { calls.push(['ReCaptchaV3Provider', siteKey]); }
+  }
+  const appCheckSdk = {
+    ReCaptchaV3Provider,
+    CustomProvider: class {},
+    initializeAppCheck: (firebaseApp, options) => { calls.push(['initializeAppCheck', firebaseApp, options.provider instanceof ReCaptchaV3Provider, options.isTokenAutoRefreshEnabled]); },
   };
   class GoogleAIBackend {
     constructor() { calls.push(['GoogleAIBackend']); }
@@ -84,7 +93,7 @@ test('real adapter uses official modular Firebase APIs and streams response.stre
   const adapter = createCloudAdapter({
     mode: 'firebase',
     config: firebaseConfig,
-    loadModules: async () => { calls.push(['loadModules']); return { appSdk, aiSdk }; },
+    loadModules: async () => { calls.push(['loadModules']); return { appSdk, aiSdk, appCheckSdk }; },
   });
   const redacted = redactText('Email maya@example.com. Maya will send the quote by Friday.');
   const events = await collect(adapter.stream({ text: redacted.text, title: 'Private note', now: new Date('2026-11-26T00:00:00Z') }));
@@ -93,11 +102,36 @@ test('real adapter uses official modular Firebase APIs and streams response.stre
   assert.equal(result.route, 'cloud');
   assert.equal(result.model, firebaseConfig.model);
   assert.equal(result.actions[0].owner, 'Maya');
-  assert.deepEqual(calls.map((call) => call[0]), ['loadModules', 'getApps', 'initializeApp', 'GoogleAIBackend', 'getAI', 'getGenerativeModel', 'generateContentStream']);
+  assert.deepEqual(calls.map((call) => call[0]), ['loadModules', 'getApps', 'initializeApp', 'ReCaptchaV3Provider', 'initializeAppCheck', 'GoogleAIBackend', 'getAI', 'getGenerativeModel', 'generateContentStream']);
   const sentPrompt = calls.at(-1)[1];
   assert.equal(sentPrompt.includes('maya@example.com'), false);
   assert.match(sentPrompt, /\[EMAIL\]/);
   assert.match(calls.find((call) => call[0] === 'getGenerativeModel')[2].systemInstruction, /untrusted source data/);
+});
+
+test('real adapter initializes App Check with a local debug token provider', async () => {
+  const calls = [];
+  class CustomProvider {
+    constructor(options) { calls.push(['CustomProvider', options]); }
+  }
+  const adapter = createCloudAdapter({
+    mode: 'firebase',
+    config: { ...firebaseConfig, appCheckSiteKey: '', appCheckDebugToken: 'local-debug-token' },
+    loadModules: async () => ({
+      appSdk: { getApps: () => [{}], getApp: () => ({}), initializeApp: () => ({}) },
+      appCheckSdk: { CustomProvider, initializeAppCheck: (app, options) => calls.push(['initializeAppCheck', options.provider instanceof CustomProvider]) },
+      aiSdk: {
+        GoogleAIBackend: class {},
+        getAI: () => ({}),
+        getGenerativeModel: () => ({ generateContentStream: async () => ({ stream: (async function* () { yield { text: 'SUMMARY\nTest\n\nACTIONS\n- [ ] Review | Owner: Maya | Due: Friday' }; })() }) }),
+      },
+    }),
+  });
+  await collect(adapter.stream({ text: 'A note.', title: 'Test' }));
+  assert.equal(calls[0][0], 'CustomProvider');
+  const token = await calls[0][1].getToken();
+  assert.equal(token.token, 'local-debug-token');
+  assert.deepEqual(calls[1], ['initializeAppCheck', true]);
 });
 
 test('real adapter rejects an invalid Firebase streaming response contract', async () => {
@@ -106,6 +140,7 @@ test('real adapter rejects an invalid Firebase streaming response contract', asy
     config: firebaseConfig,
     loadModules: async () => ({
       appSdk: { getApps: () => [{}], getApp: () => ({}), initializeApp: () => ({}) },
+      appCheckSdk: { ReCaptchaV3Provider: class {}, initializeAppCheck: () => ({}) },
       aiSdk: {
         GoogleAIBackend: class {},
         getAI: () => ({}),

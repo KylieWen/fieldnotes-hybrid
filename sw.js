@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fieldnotes-hybrid-v2';
+const CACHE_NAME = 'fieldnotes-hybrid-v3';
 const APP_SHELL = [
   './',
   './index.html',

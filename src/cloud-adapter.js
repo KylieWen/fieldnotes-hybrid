@@ -8,6 +8,7 @@ function hasValue(value) {
 export function validateFirebaseConfig(config) {
   const required = ['apiKey', 'authDomain', 'projectId', 'appId', 'model'];
   const missing = required.filter((key) => !hasValue(config?.[key]));
+  if (!hasValue(config?.appCheckSiteKey) && !hasValue(config?.appCheckDebugToken)) missing.push('appCheckSiteKey');
   return { valid: missing.length === 0, missing };
 }
 
@@ -28,7 +29,7 @@ export function describeCloud({ mode = 'mock', config = null } = {}) {
     network: validation.valid,
     label: validation.valid ? 'Firebase AI Logic' : 'Firebase not configured',
     detail: validation.valid
-      ? 'Official Firebase adapter is enabled. Only consented, redacted notes may be sent.'
+      ? 'Official Firebase adapter and App Check are enabled. Only consented, redacted notes may be sent.'
       : `Missing: ${validation.missing.join(', ')}. Cloud requests are blocked.`,
   };
 }
@@ -62,7 +63,7 @@ async function* mockStream({ text, now = new Date(), signal, stepDelay = 30, onS
 
 async function defaultLoadModules() {
   const sdk = await import('../vendor/firebase-ai-logic.js');
-  return { appSdk: sdk.appSdk, aiSdk: sdk.aiSdk };
+  return { appSdk: sdk.appSdk, aiSdk: sdk.aiSdk, appCheckSdk: sdk.appCheckSdk };
 }
 
 export function createCloudAdapter({ mode = 'mock', config = null, loadModules = defaultLoadModules, signal, onStage } = {}) {
@@ -82,13 +83,16 @@ export function createCloudAdapter({ mode = 'mock', config = null, loadModules =
   return {
     info: describeCloud({ mode: 'firebase', config }),
     async *stream({ text, title, now = new Date() }) {
-      const { appSdk, aiSdk } = await loadModules();
+      const { appSdk, aiSdk, appCheckSdk } = await loadModules();
       const requiredAi = ['getAI', 'getGenerativeModel', 'GoogleAIBackend'];
       for (const name of requiredAi) {
         if (typeof aiSdk?.[name] !== 'function') throw new Error(`Firebase AI Logic module is missing ${name}.`);
       }
       if (typeof appSdk?.initializeApp !== 'function' || typeof appSdk?.getApps !== 'function') {
         throw new Error('Firebase app module is missing initializeApp/getApps.');
+      }
+      if (typeof appCheckSdk?.initializeAppCheck !== 'function') {
+        throw new Error('Firebase App Check module is missing initializeAppCheck.');
       }
       const firebaseConfig = {
         apiKey: config.apiKey,
@@ -97,6 +101,17 @@ export function createCloudAdapter({ mode = 'mock', config = null, loadModules =
         appId: config.appId,
       };
       const app = appSdk.getApps().length ? appSdk.getApp() : appSdk.initializeApp(firebaseConfig);
+      let provider;
+      if (hasValue(config.appCheckDebugToken)) {
+        if (typeof appCheckSdk.CustomProvider !== 'function') throw new Error('Firebase App Check module is missing CustomProvider.');
+        provider = new appCheckSdk.CustomProvider({
+          getToken: async () => ({ token: config.appCheckDebugToken, expireTimeMillis: Date.now() + 60 * 60 * 1000 }),
+        });
+      } else {
+        if (typeof appCheckSdk.ReCaptchaV3Provider !== 'function') throw new Error('Firebase App Check module is missing ReCaptchaV3Provider.');
+        provider = new appCheckSdk.ReCaptchaV3Provider(config.appCheckSiteKey);
+      }
+      appCheckSdk.initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
       const ai = aiSdk.getAI(app, { backend: new aiSdk.GoogleAIBackend() });
       const model = aiSdk.getGenerativeModel(ai, {
         model: config.model,

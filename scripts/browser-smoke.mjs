@@ -202,6 +202,10 @@ try {
 } finally {
   if (ws) ws.close();
   child.kill();
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  await rm(profile, { recursive: true, force: true });
+  await new Promise((resolve) => {
+    if (child.exitCode !== null) return resolve();
+    const timer = setTimeout(resolve, 2000);
+    child.once('exit', () => { clearTimeout(timer); resolve(); });
+  });
+  await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }

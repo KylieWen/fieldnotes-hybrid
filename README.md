@@ -42,7 +42,7 @@ node scripts/smoke.mjs
 - **Auto local engine:** uses the official Chrome `LanguageModel` Prompt API only when `LanguageModel.availability()` reports `available`. It never starts a model download. `downloadable`, `downloading`, unsupported, insecure, or failed states use the deterministic extractive fallback.
 - **Extractive fallback:** ranks source sentences and applies deterministic rules for checkboxes, TODO lines, commitments, owners, and dates. It is not a generative model and may miss implicit actions.
 - **Cloud demo:** the default cloud adapter is a deterministic local mock. Consent is still required to exercise the route, but no request is sent.
-- **Firebase AI Logic:** the real adapter uses the official modular `firebase/app` and `firebase/ai` APIs, `GoogleAIBackend`, `getGenerativeModel`, and `generateContentStream`. It is inactive with the supplied placeholders.
+- **Firebase AI Logic:** the real adapter initializes Firebase App Check before calling the official modular `firebase/app`, `firebase/app-check`, and `firebase/ai` APIs, then uses `GoogleAIBackend`, `getGenerativeModel`, and `generateContentStream`. It supports a reCAPTCHA v3 site key or a locally supplied debug token and remains inactive with the supplied placeholders.
 - **Fail closed:** cloud routing requires per-note consent, a configured adapter, and redaction. Missing any condition keeps processing local. Consent can be revoked.
 - **Redaction:** heuristic protection for common emails, phone numbers, URLs, IPv4 addresses, labeled secrets, known key formats, and Luhn-valid card numbers. It is not a guarantee that all PII is detected; review sensitive notes before enabling cloud.
 
@@ -61,8 +61,8 @@ node scripts/smoke.mjs
 ### Firebase AI Logic
 
 - [ ] Create/use a Firebase project and web app; enable the Gemini API through Firebase AI Logic and choose a supported model.
-- [ ] Supply the web configuration in `src/config.js`: `apiKey`, `authDomain`, `projectId`, `appId`, and `model`; change `cloudAdapter` from `mock` to `firebase`.
-- [x] The official Firebase JavaScript SDK 13.4.0 modular `firebase/app` and `firebase/ai` exports are bundled locally in `vendor/firebase-ai-logic.js`; no CDN is fetched at runtime. Verify the bundle hash/license notice and rebuild it when updating the SDK.
+- [ ] Supply the web configuration in `src/config.js`: `apiKey`, `authDomain`, `projectId`, `appId`, `model`, and either `appCheckSiteKey` or `appCheckDebugToken`; change `cloudAdapter` from `mock` to `firebase`.
+- [x] The official Firebase JavaScript SDK 13.4.0 modular `firebase/app`, `firebase/app-check`, and `firebase/ai` exports are bundled locally in `vendor/firebase-ai-logic.js`; no CDN is fetched at runtime. Verify the bundle hash/license notice and rebuild it when updating the SDK.
 - [ ] Restrict the web API key and configure appropriate Firebase/App Check controls. Never put service-account credentials or privileged secrets in client code.
 - [ ] Review the development server's `connect-src 'self'` CSP. A real cloud integration must explicitly allow only the documented Firebase/Google AI endpoints required by the chosen backend; this secure default blocks outbound connections.
 - [ ] Review billing, quotas, data handling, retention, and organizational policy before enabling real requests.
